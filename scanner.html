@@ -46,4 +46,92 @@ function edgeQuad40(gray,w,h){
  }
  const tops=lines(true,.025,.40),bottoms=lines(true,.60,.975),lefts=lines(false,.025,.36),rights=lines(false,.64,.975);
  function cross(t,l){const x=(l.pos+l.slope*(t.pos-t.slope*w/2-h/2))/(1-l.slope*t.slope);return [x,t.pos+t.slope*(x-w/2)];}
- let best=null;for(const t of tops)for(const b of bottoms)for(const l of lefts)for(co
+ let best=null;for(const t of tops)for(const b of bottoms)for(const l of lefts)for(const r of rights){
+  const corners=[cross(t,l),cross(t,r),cross(b,r),cross(b,l)];if(corners.some(([x,y])=>x<2||y<2||x>w-3||y>h-3))continue;
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),ww=(dist(corners[0],corners[1])+dist(corners[3],corners[2]))/2,hh=(dist(corners[0],corners[3])+dist(corners[1],corners[2]))/2,ratio=ww/hh;
+  if(ratio<1.65||ratio>2.45||ww*hh<w*h*.20)continue;
+  const score=(t.score+b.score+l.score+r.score)/(1+2*Math.abs(ratio-2)+Math.abs(t.slope-b.slope)+Math.abs(l.slope-r.slope));
+  if(!best||score>best.score)best={corners,score,largest:[],edgeFallback:true};
+ }return best;
+}
+function normalize(c){
+ const w=640,h=Math.max(1,Math.round(c.height*w/c.width)),q=canvas(w,h),g=q.getContext('2d');g.drawImage(c,0,0,w,h);
+ const d=g.getImageData(0,0,w,h).data,n=w*h,gray=new Uint8Array(n),hist=new Uint32Array(256);
+ for(let i=0;i<n;i++){const j=i*4;gray[i]=Math.round(.299*d[j]+.587*d[j+1]+.114*d[j+2]);hist[gray[i]]++;}
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let count=0,part=0,bestScore=-1,threshold=128;
+ for(let i=0;i<255;i++){count+=hist[i];part+=i*hist[i];if(!count||count===n)continue;const delta=part/count-(sum-part)/(n-count),score=count*(n-count)*delta*delta;if(score>bestScore){bestScore=score;threshold=i;}}
+ const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let chosen=null;
+ for(const t of [...new Set([threshold,threshold+18,threshold-18,115,145,175].map(v=>Math.max(45,Math.min(235,v))))]){
+  const seen=new Uint8Array(n),queue=new Int32Array(n);let largest=[];
+  for(let i=0;i<n;i++){if(seen[i]||gray[i]<=t)continue;let head=0,tail=1;queue[0]=i;seen[i]=1;while(head<tail){const k=queue[head++],x=k%w,y=Math.floor(k/w);for(const j of [x?k-1:-1,x<w-1?k+1:-1,y?k-w:-1,y<h-1?k+w:-1])if(j>=0&&!seen[j]&&gray[j]>t){seen[j]=1;queue[tail++]=j;}}if(tail>largest.length)largest=Array.from(queue.subarray(0,tail));}
+  if(largest.length<n*.07)continue;
+  let corners=[null,null,null,null],scores=[Infinity,-Infinity,-Infinity,Infinity];for(const k of largest){const x=k%w,y=Math.floor(k/w),v=[x+y,x-y,x+y,x-y];for(let j=0;j<4;j++)if(j===0||j===3?v[j]<scores[j]:v[j]>scores[j]){scores[j]=v[j];corners[j]=[x,y];}}
+  const [a,b,e,f]=corners,ww=(dist(a,b)+dist(f,e))/2,hh=(dist(a,f)+dist(b,e))/2,ratio=ww/hh;
+  if(ratio<1.45||ratio>2.9||corners.some(([x,y])=>x<2||y<2||x>w-3||y>h-3))continue;
+  const area=Math.abs(corners.reduce((s,p,i)=>{const r=corners[(i+1)%4];return s+p[0]*r[1]-p[1]*r[0];},0))/2,fill=largest.length/area;
+  if(fill<.55||fill>1.3)continue;const score=largest.length*Math.min(fill,1)/(1+Math.abs(ratio-2));if(!chosen||score>chosen.score)chosen={corners,largest,score};
+ }
+ if(!chosen)chosen=edgeQuad40(gray,w,h);
+ if(!chosen)throw Error(msg[1]);
+ const [a,b,e,f]=chosen.corners,mask=new Uint8Array(n);for(const k of chosen.largest)mask[k]=1;
+ // Trace each curved boundary in a narrow strip around its chord; smooth and cap corrections.
+ function edge(p,r){if(chosen.edgeFallback)return ()=>[0,0];const N=40,dx=r[0]-p[0],dy=r[1]-p[1],len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,limit=Math.min(32,Math.round(len*.13)),raw=[];
+  for(let i=0;i<=N;i++){const u=i/N,x=p[0]+dx*u,y=p[1]+dy*u;let found=null;for(let k=-limit;k<=limit;k++){const X=Math.round(x+nx*k),Y=Math.round(y+ny*k);if(X>=0&&X<w&&Y>=0&&Y<h&&mask[Y*w+X]){found=k;break;}}raw.push(found===null?0:found);}
+  const smooth=raw.map((v,i)=>{if(i===0||i===N)return 0;const z=raw.slice(Math.max(0,i-2),Math.min(N+1,i+3)).sort((a,b)=>a-b);return z[Math.floor(z.length/2)]*Math.min(1,i/4,(N-i)/4);});
+  return u=>{const z=u*N,i=Math.min(N-1,Math.floor(z)),k=smooth[i]+(smooth[i+1]-smooth[i])*(z-i);return [nx*k,ny*k];};
+ }
+ // All edges oriented clockwise, so their inward normals agree.
+ const top=edge(a,b),right=edge(b,e),bottom=edge(e,f),left=edge(f,a);
+ const dx1=b[0]-e[0],dx2=f[0]-e[0],dx3=a[0]-b[0]+e[0]-f[0],dy1=b[1]-e[1],dy2=f[1]-e[1],dy3=a[1]-b[1]+e[1]-f[1],det=dx1*dy2-dx2*dy1;
+ if(Math.abs(det)<1)throw Error(msg[1]);const G=(dx3*dy2-dx2*dy3)/det,J=(dx1*dy3-dx3*dy1)/det;
+ const W=1800,H=900,out=canvas(W,H),ctx=out.getContext('2d'),src=c.getContext('2d').getImageData(0,0,c.width,c.height).data,img=ctx.createImageData(W,H);
+ const T=Array.from({length:W},(_,x)=>top(x/(W-1))),B=Array.from({length:W},(_,x)=>bottom(1-x/(W-1))),L=Array.from({length:H},(_,y)=>left(1-y/(H-1))),R=Array.from({length:H},(_,y)=>right(y/(H-1)));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=x/(W-1),v=y/(H-1),z=1+G*u+J*v;if(Math.abs(z)<.001)throw Error(msg[1]);const sx=((a[0]+(b[0]-a[0]+G*b[0])*u+(f[0]-a[0]+J*f[0])*v)/z+T[x][0]*(1-v)+B[x][0]*v+L[y][0]*(1-u)+R[y][0]*u)*c.width/w,sy=((a[1]+(b[1]-a[1]+G*b[1])*u+(f[1]-a[1]+J*f[1])*v)/z+T[x][1]*(1-v)+B[x][1]*v+L[y][1]*(1-u)+R[y][1]*u)*c.height/h;
+ const X=Math.max(0,Math.min(c.width-1,sx)),Y=Math.max(0,Math.min(c.height-1,sy)),ix=Math.floor(X),iy=Math.floor(Y),fx=X-ix,fy=Y-iy,j=(iy*c.width+ix)*4,jr=(iy*c.width+Math.min(ix+1,c.width-1))*4,jb=(Math.min(iy+1,c.height-1)*c.width+ix)*4,jbr=(Math.min(iy+1,c.height-1)*c.width+Math.min(ix+1,c.width-1))*4,i=(y*W+x)*4;
+ for(let k=0;k<3;k++){const value=(src[j+k]*(1-fx)+src[jr+k]*fx)*(1-fy)+(src[jb+k]*(1-fx)+src[jbr+k]*fx)*fy;img.data[i+k]=Math.max(0,Math.min(255,(value-128)*1.06+128));}img.data[i+3]=255;
+ }ctx.putImageData(img,0,0);return out;
+}
+function preview(){final={};$('yes').disabled=true;display(prepared,{});const g=shot.getContext('2d');g.strokeStyle='#ff0000';g.lineWidth=8;for(const [k,[a,b,d,e]] of Object.entries(roi)){g.strokeRect(a*shot.width,b*shot.height,(d-a)*shot.width,(e-b)*shot.height);g.fillStyle='#ff0000';g.font='bold 30px system-ui';g.fillText({plate:'A',brand:'D.1',vin:'E'}[k],a*shot.width+5,b*shot.height+24);}$('scanConfirm').hidden=$('flipDoc').hidden=false;status(msg[2]);}
+const stage=$('stage');let zoom=1,panX=0,panY=0,drag=null,gesture=null;const pointers=new Map();shot.style.touchAction='none';stage.style.touchAction='none';
+function view(){const w=shot.offsetWidth,h=shot.offsetHeight;panX=Math.max(-Math.max(0,(w*zoom-stage.clientWidth)/2),Math.min(Math.max(0,(w*zoom-stage.clientWidth)/2),panX));panY=Math.max(-Math.max(0,(h*zoom-stage.clientHeight)/2),Math.min(Math.max(0,(h*zoom-stage.clientHeight)/2),panY));shot.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;}
+function resetView(){zoom=1;panX=panY=0;view();}function point(e){const r=shot.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
+function pair(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
+stage.addEventListener('pointerdown',e=>{if(!prepared||shot.hidden||closed)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});stage.setPointerCapture(e.pointerId);if(pointers.size===2){const q=pair();gesture={...q,z:zoom,px:panX,py:panY};drag=null;}else if(pointers.size===1){const [x,y]=point(e);const k=!busy&&!$('scanConfirm').hidden&&Object.keys(roi).find(k=>{const [a,b,c,d]=roi[k];return x>=a&&x<=c&&y>=b&&y<=d;});drag=k?{k,x,y,rect:[...roi[k]]}:{px:panX,py:panY,x:e.clientX,y:e.clientY};}e.preventDefault();});
+stage.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&gesture){const q=pair(),r=stage.getBoundingClientRect(),z=Math.max(1,Math.min(5,gesture.z*q.d/gesture.d)),f=z/gesture.z;panX=q.x-r.left-r.width/2-(gesture.x-r.left-r.width/2-gesture.px)*f;panY=q.y-r.top-r.height/2-(gesture.y-r.top-r.height/2-gesture.py)*f;zoom=z;view();}else if(drag&&pointers.size===1){if(drag.k&&!busy){const [x,y]=point(e),[a,b,c,d]=drag.rect;const bounds=roiGuide37||{x:0,y:0,w:1,h:1};const dx=Math.max(bounds.x-a,Math.min(bounds.x+bounds.w-c,x-drag.x)),dy=Math.max(bounds.y-b,Math.min(bounds.y+bounds.h-d,y-drag.y));roi[drag.k]=[a+dx,b+dy,c+dx,d+dy];saveRoi37(drag.k);preview();}else if(!drag.k){panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;view();}}});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(ev,e=>{pointers.delete(e.pointerId);drag=null;gesture=null;});
+const zoomBar=document.createElement('div');zoomBar.hidden=true;stage.after(zoomBar);for(const [label,action] of [['−',()=>{zoom=Math.max(1,zoom/1.5);view();}],['+',()=>{zoom=Math.min(5,zoom*1.5);view();}],['1:1',resetView]]){const b=document.createElement('button');b.textContent=label;b.onclick=action;zoomBar.append(b);}const resetRoi37=document.createElement('button');resetRoi37.textContent={pl:'Reset ramek',de:'Rahmen zurücksetzen',ru:'Сброс рамок'}[lang];resetRoi37.onclick=()=>{if(busy||!prepared)return;savedRoi37=structuredClone(defaults);persistRoi37();applyRoi37();preview();};zoomBar.append(resetRoi37);window.addEventListener('resize',view);
+$('scanConfirm').textContent=msg[3];$('flipDoc').textContent=msg[4];$('flipDoc').onclick=()=>{if(prepared&&!busy){prepared=rotate(prepared);if(roiGuide37){const r=roiGuide37;roiGuide37={x:1-r.x-r.w,y:1-r.y-r.h,w:r.w,h:r.h};}applyRoi37();preview();}};
+const photoLabels={pl:['Przechwytywanie zdjęcia…','Błąd zdjęcia','Aparat nie dostarcza obrazu','Ponowne uruchamianie aparatu…'],de:['Foto wird aufgenommen…','Fotofehler','Kamera liefert kein Bild','Kamera wird erneut gestartet…'],ru:['Съёмка фото…','Ошибка фото','Нет изображения камеры','Перезапуск камеры…']}[lang];
+const photoPoll=setInterval(()=>{if(closed){clearInterval(photoPoll);return;}syncPhoto();},250);
+$('photo').onclick=async()=>{if(busy||closed)return;busy=true;syncPhoto();let phase='capture';try{if(frozen){phase='restart';status(photoLabels[3]);prepared=null;resetView();zoomBar.hidden=true;$('scanConfirm').hidden=$('flipDoc').hidden=true;frozen=false;final={};shot.hidden=true;video.hidden=false;$('results').textContent='';$('yes').disabled=true;$('photo').textContent=w[1];await cameraDeadline(video.play(),5000);setLed(ledWanted).catch(()=>{});status(land.matches?w[5]:w[4]+' — '+w[5]);return;}status(photoLabels[0]);if(!stream||!video.videoWidth||!video.videoHeight)throw Error(photoLabels[2]);const frameGuide=guide();const frame=capture();archiveFrame15(frame);frozen=true;video.pause();display(frame,{});status(msg[0]);phase='normalize';await new Promise(r=>setTimeout(r,60));roiGuide37=null;applyRoi37();let fallback=false, cropError40="";try{prepared=normalize(frame);}catch(e){cropError40=String(e.message||e);fallback=true;prepared=frame;const r=Object.values(frameGuide).every(Number.isFinite)&&frameGuide.w>0&&frameGuide.h>0?frameGuide:{x:0,y:0,w:1,h:1};roiGuide37=r;applyRoi37();}phase='preview';resetView();zoomBar.hidden=false;setLed(false).catch(()=>{});preview();if(!fallback)status(({pl:'Dokument przycięty i przeskalowany: 1800 × 900. ',de:'Dokument zugeschnitten und skaliert: 1800 × 900. ',ru:'Документ обрезан и масштабирован: 1800 × 900. '}[lang])+msg[2]);if(fallback)status(({pl:'Zachowano zdjęcie bez automatycznego kadrowania. ',de:'Foto ohne automatischen Zuschnitt übernommen. ',ru:'Фото сохранено без автоматической обрезки. '}[lang])+msg[2]+' ['+cropError40+']');}catch(e){prepared=null;zoomBar.hidden=true;$('scanConfirm').hidden=$('flipDoc').hidden=true;if(frozen){$('yes').disabled=true;}else{shot.hidden=true;video.hidden=false;}status(photoLabels[1]+' ['+phase+']: '+String(e));}finally{busy=false;$('photo').textContent=frozen?w[9]:w[1];syncPhoto();ledLabel();}};
+$('scanConfirm').onclick=async()=>{if(busy||!prepared||$('testVision').disabled)return;busy=true;final={};$('yes').disabled=true;$('scanConfirm').disabled=true;$('flipDoc').disabled=true;$('photo').disabled=true;try{const started=Date.now();const out=await regionScan(prepared);if(closed)return;display(prepared,out);const g=shot.getContext('2d');g.strokeStyle='#ff0000';g.lineWidth=8;for(const k of keys)if(!out[k]){const [a,b,c,d]=roi[k];g.strokeRect(a*shot.width,b*shot.height,(c-a)*shot.width,(d-b)*shot.height);}final=Object.fromEntries(keys.filter(k=>out[k]).map(k=>[k,out[k].value]));const any=keys.some(k=>final[k]);$('yes').disabled=!any||!valid;status((keys.every(k=>final[k])?w[7]:any?w[7]:({pl:'Brak rozpoznanych pól. Popraw ramki lub skanuj ponownie.',de:'Keine Felder erkannt. Rahmen korrigieren oder erneut scannen.',ru:'Поля не распознаны. Исправьте рамки или повторите сканирование.'}[lang]))+' — '+((Date.now()-started)/1000).toFixed(1)+' s');}catch(e){status(String(e));$('scanConfirm').hidden=false;}finally{busy=false;$('photo').disabled=false;$('scanConfirm').disabled=false;$('flipDoc').disabled=false;}};
+function send(type,values){if(valid)parentWindow.postMessage({type,nonce,values},origin);}function cleanup(){closed=true;releaseCamera();if(worker)worker.terminate().catch(()=>{});shot.width=shot.height=1;}$('cancel').onclick=()=>{cleanup();send('scanner21-cancel');if(valid)window.close();else location.reload();};function confirm39(){if(closed)return;if(busy){status({pl:'Trwa operacja. Spróbuj ponownie.',de:'Vorgang läuft. Bitte erneut versuchen.',ru:'Операция выполняется. Повторите попытку.'}[lang]);return;}if(!valid||!keys.some(k=>final[k])){const message={pl:'Brak połączenia z kalendarzem lub danych OCR.',de:'Keine Kalenderverbindung oder OCR-Daten.',ru:'Нет связи с календарём или данных OCR.'}[lang];status(message);alert(message);return;}busy=true;$('yes').disabled=true;$('photo').disabled=true;$('scanConfirm').disabled=true;const request=++requestId;const labels={pl:['Przekazywanie danych…','Kalendarz nie potwierdził odbioru. Spróbuj ponownie.','Dane odebrane. Wróć do karty kalendarza, jeśli skaner się nie zamknie.'],de:['Daten werden übertragen…','Keine Empfangsbestätigung. Bitte erneut versuchen.','Daten übernommen. Falls nötig zum Kalender-Tab wechseln.'],ru:['Передача данных…','Нет подтверждения. Повторите попытку.','Данные приняты. При необходимости вернитесь к календарю.']}[lang];status(labels[0]);$('yes').textContent='…';let timer;function done(){clearTimeout(timer);window.removeEventListener('message',receive);}function fail(message){done();busy=false;$('yes').disabled=false;$('yes').textContent=w[2];$('photo').disabled=false;$('scanConfirm').disabled=false;status(message);alert(message);}function receive(e){const d=e.data;if(e.source!==parentWindow||e.origin!==origin||d?.nonce!==nonce||d.type!=='scanner26-result-ack'||d.request!==request)return;if(d.error){fail(labels[1]+' '+d.error);return;}done();status(labels[2]);if(d.rejected?.length)alert(({pl:'Pominięte nieprawidłowe pola: ',de:'Ungültige Felder übersprungen: ',ru:'Пропущены неверные поля: '}[lang])+d.rejected.join(', '));cleanup();try{parentWindow.focus();window.close();}catch(_){} }window.addEventListener('message',receive);timer=setTimeout(()=>fail(labels[1]),12000);try{parentWindow.postMessage({type:'scanner21-result',nonce,request,values:final},origin);}catch(e){fail(labels[1]+' '+String(e));}}
+const yes39=$('yes');yes39.type='button';yes39.addEventListener('click',confirm39);yes39.addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&!yes39.disabled){e.preventDefault();confirm39();}});window.addEventListener('pagehide',cleanup);
+
+$('testVision').onclick=()=>{if(busy)return;
+ const b=$('testVision'),o=$('testOutput');o.textContent='1. Scanner: OK';
+ if(!valid){o.textContent+='\n2. Kalender: kein gültiges Fenster (opener/origin/nonce)';return;}
+ b.disabled=true;const request=++requestId;let ack=false;
+ const finish=()=>{clearTimeout(timer);window.removeEventListener('message',receive);b.disabled=false;};
+ function receive(e){const d=e.data;if(e.source!==parentWindow||e.origin!==origin||d?.nonce!==nonce||d.request!==request||d.type!=='vision-test-reply')return;
+ if(d.stage==='calendar'){ack=true;o.textContent+='\n2. Kalender: OK';return;}
+ if(d.error){o.textContent+='\nFehler: '+d.error;finish();return;}
+ const r=d.result;if(!r)return;o.textContent+='\n3. Apps Script: OK\n4. API-Schlüssel: '+(r.key?'vorhanden':'FEHLT')+'\n5. Google Vision: '+(r.http===null?'kein HTTP':('HTTP '+r.http))+' '+(r.reason||'')+'\nTest ohne Foto: HTTP 400 INVALID_ARGUMENT ist möglich und erwartet.';finish();}
+ const timer=setTimeout(()=>{o.textContent+='\nTimeout: '+(ack?'Apps Script / Google Vision':'Kalender antwortet nicht');finish();},25000);
+ window.addEventListener('message',receive);try{parentWindow.postMessage({type:'vision-test',nonce,request},origin);}catch(e){o.textContent+='\n'+String(e);finish();}
+};
+
+// Independent gallery upload; never changes the OCR canvas or OCR request.
+function archiveFrame15(frame){
+ if(!valid)return;
+ try{
+  let q=frame, image=q.toDataURL('image/jpeg',.92).split(',')[1];
+  for(let n=0;image.length>1400000&&n<8;n++){const scale=.8;q=canvas(Math.max(1,Math.round(q.width*scale)),Math.max(1,Math.round(q.height*scale)));q.getContext('2d').drawImage(frame,0,0,q.width,q.height);image=q.toDataURL('image/jpeg',.9).split(',')[1];}
+  if(image.length>1400000)throw Error('JPEG too large');
+  const request=++requestId;
+  parentWindow.postMessage({type:'scanner15-photo',nonce,request,image},origin);
+ }catch(e){alert('Fahrzeugschein: '+String(e));}
+}
+window.addEventListener('message',e=>{const d=e.data;if(e.source!==parentWindow||e.origin!==origin||d?.nonce!==nonce||d.type!=='scanner15-photo-ack')return;if(d.error)alert('Fahrzeugschein: '+d.error);});
+
+</script></body></html>

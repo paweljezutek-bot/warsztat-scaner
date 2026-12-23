@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Scanner Landscape Auto 7.4</title><style>body{margin:0;background:#17233a;color:white;font:16px system-ui}main{padding:8px}#stage{position:relative;margin:auto;width:100%;height:65vh;background:#111;display:flex;justify-content:center;align-items:center}video,canvas{max-width:100%;max-height:100%;object-fit:contain} [hidden]{display:none!important}button{font:inherit;padding:10px;margin:4px;border:0;border-radius:6px;background:#2459a6;color:white}button:disabled{opacity:.4}#photo:active{background:#16803c}#yes{background:#16803c;min-width:150px;font-size:inherit;font-weight:800;position:relative;z-index:5;touch-action:manipulation}#yes:active{background:#0b5425}#yes:disabled{background:#64748b}#cancel{background:#b91c1c}#status{min-height:1.5em}#status::before{content:"Scanner 7.4";display:inline-block;background:#164e63;color:#ecfeff;padding:1px 7px;border-radius:5px;font-weight:700;margin-right:8px}#results{white-space:pre-wrap} @media(orientation:portrait){#stage{height:40vh}}#guide{position:absolute;border:3px solid #00e650;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 200vmax #0005}#stage{overflow:hidden}#results .result57{border:1px solid var(--result);border-radius:9px;background:#23334c;padding:9px 12px;margin:7px 0;display:flex;align-items:center;gap:8px;white-space:normal} .result57 .value57{font-size:20px;font-weight:800;color:var(--result);overflow-wrap:anywhere} .result57 .label57,.result57 .raw57{font-size:12px;color:#cbd5e1;overflow-wrap:anywhere} .result57 button{flex:none;margin:0;padding:9px} </style></head><body><main><div id="status" role="status"></div><div id="stage"><video id="video" autoplay playsinline muted></video><canvas id="shot" hidden></canvas><div id="guide" hidden></div></div><div id="results"></div><button id="start"></button><button id="torch" disabled></button><button id="photo" disabled></button><button id="yes" disabled></button><button id="cancel"></button><button id="scanConfirm" hidden></button><button id="flipDoc" hidden></button><button id="testVision">Verbindung testen</button><pre id="testOutput" style="white-space:pre-wrap"></pre><small>Auto Landscape 7.4 Google Vision</small></main><script>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Scanner Landscape Auto 7.5</title><style>body{margin:0;background:#17233a;color:white;font:16px system-ui}main{padding:8px}#stage{position:relative;margin:auto;width:100%;height:65vh;background:#111;display:flex;justify-content:center;align-items:center}video,canvas{max-width:100%;max-height:100%;object-fit:contain} [hidden]{display:none!important}button{font:inherit;padding:10px;margin:4px;border:0;border-radius:6px;background:#2459a6;color:white}button:disabled{opacity:.4}#photo:active{background:#16803c}#yes{background:#16803c;min-width:150px;font-size:inherit;font-weight:800;position:relative;z-index:5;touch-action:manipulation}#yes:active{background:#0b5425}#yes:disabled{background:#64748b}#cancel{background:#b91c1c}#status{min-height:1.5em}#status::before{content:"Scanner 7.5";display:inline-block;background:#164e63;color:#ecfeff;padding:1px 7px;border-radius:5px;font-weight:700;margin-right:8px}#results{white-space:pre-wrap} @media(orientation:portrait){#stage{height:40vh}}#guide{position:absolute;border:3px solid #00e650;box-sizing:border-box;pointer-events:none;box-shadow:0 0 0 200vmax #0005}#stage{overflow:hidden}#results .result57{border:1px solid var(--result);border-radius:9px;background:#23334c;padding:9px 12px;margin:7px 0;display:flex;align-items:center;gap:8px;white-space:normal} .result57 .value57{font-size:20px;font-weight:800;color:var(--result);overflow-wrap:anywhere} .result57 .label57,.result57 .raw57{font-size:12px;color:#cbd5e1;overflow-wrap:anywhere} .result57 button{flex:none;margin:0;padding:9px} </style></head><body><main><div id="status" role="status"></div><div id="stage"><video id="video" autoplay playsinline muted></video><canvas id="shot" hidden></canvas><div id="guide" hidden></div></div><div id="results"></div><button id="start"></button><button id="torch" disabled></button><button id="photo" disabled></button><button id="yes" disabled></button><button id="cancel"></button><button id="scanConfirm" hidden></button><button id="flipDoc" hidden></button><button id="testVision">Verbindung testen</button><pre id="testOutput" style="white-space:pre-wrap"></pre><small>Auto Landscape 7.5 Google Vision</small></main><script>
 const $=id=>document.getElementById(id),p=new URLSearchParams(location.hash.slice(1)),lang=['pl','de','ru'].includes(p.get('lang'))?p.get('lang'):'pl',nonce=p.get('nonce'),origin=p.get('origin'),parentWindow=window.opener,valid=!!parentWindow&&/^[a-f0-9]{32}$/.test(nonce||'')&&/^https:\/\/(?:[a-z0-9.-]+\.googleusercontent\.com|script\.google\.com)$/.test(origin||'');
 const w={pl:['Uruchom aparat','Zrób zdjęcie','TAK','Anuluj','Obróć telefon poziomo','Dopasuj cały dowód do zielonej ramki','Rozpoznawanie','Sprawdź dane i zatwierdź','Nie udało się odczytać wszystkich pól. Ponów zdjęcie.','Ponów zdjęcie','Dane wysłane','Tryb testowy','Ładowanie OCR'],de:['Kamera starten','Foto aufnehmen','JA','Abbrechen','Telefon quer halten','Dokument in den grünen Rahmen legen','Erkennung','Daten prüfen und bestätigen','Nicht alle Felder erkannt. Foto wiederholen.','Neues Foto','Daten gesendet','Testmodus','OCR wird geladen'],ru:['Включить камеру','Сделать фото','ДА','Отмена','Поверните телефон горизонтально','Поместите документ в зелёную рамку','Распознавание','Проверьте и подтвердите','Не все поля распознаны. Повторите фото.','Повторить фото','Данные отправлены','Тестовый режим','Загрузка OCR']}[lang];
 let stream,worker,loading,busy=false,frozen=false,closed=false,final={};const video=$('video'),shot=$('shot'),land=matchMedia('(orientation: landscape)');const zuEnabled=p.get('zu')==='1'||(!p.has('origin')&&!p.has('nonce')&&!p.has('zu'));
@@ -681,18 +681,37 @@ async function autoScan70(c){
  const found=locate70(res.words);
  model70=found.model?.text||'';
  roi=Object.fromEntries(keys.map(k=>[k,[...(found[k]?.box||(k==='plate'?[.013,.406,.297,.499]:defaults[k]))]]));
+ // If only TSN was located, read the adjacent HSN cell as a proposal only.
+ if(keys.includes('hsn')&&!found.hsn&&found.tsn){
+ const [x,t,r,b]=found.tsn.box,mid=(t+b)/2;
+ if(x>.524&&x<.59&&mid>.018&&mid<.09){
+ const half=Math.min(.019,Math.max(.013,(b-t)/2));
+ roi.hsn=[.463,mid-half,Math.min(.526,x-.006),mid+half];
+ found.hsn={text:'',anchored:false,box:roi.hsn};
+ }
+ }
  const batchKeys=keys.filter(k=>!['hsn','tsn'].includes(k)||found[k]);
  const batch=batchKeys.map(k=>{
- const [a,b,x,y]=roi[k],w=(x-a)*prepared.width,h=(y-b)*prepared.height,z=Math.min(3,1700/w,450/h);
+ const [a,b,x,y]=roi[k],w=(x-a)*prepared.width,h=(y-b)*prepared.height,z=Math.min(4,1700/w,Math.max(1.25,145/h),450/h);
  const q=canvas(Math.max(1,Math.round(w*z)),Math.max(1,Math.round(h*z))),g=q.getContext('2d');
  g.drawImage(prepared,a*prepared.width,b*prepared.height,w,h,0,0,q.width,q.height);
+ const im=g.getImageData(0,0,q.width,q.height);
+ enhance65(im,q.width);g.putImageData(im,0,0);
  return jpeg63(q,k,false)
  });
  let checks=[];incomplete71=false;
- try{checks=await cloud(batch)}catch(e){if(closed)throw e;incomplete71=true}
- if(!Array.isArray(checks)||checks.length!==batch.length){checks=[];incomplete71=true}
- if(checks.some(r=>r?.error))incomplete71=true;
- const out={};
+ // Calendar accepts odd batch sizes up to nine. Keep field offsets even on error.
+ const groups=batch.length%2?[batch]:[batch.slice(0,-3),batch.slice(-3)];
+ for(const group of groups){
+ if(closed)return {};
+ try{
+ const part=await cloud(group);
+ if(!Array.isArray(part)||part.length!==group.length)throw Error('OCR count');
+ checks.push(...part);
+ }catch(e){if(closed)throw e;checks.push(...group.map(()=>null))}
+ }
+ incomplete71=checks.some(r=>!r||r.error);
+  const out={};
  for(const [i,k] of keys.entries()){
  if((k==='hsn'||k==='tsn')&&!found[k])continue;
  const clean71=v=>k==='brand'?brand71(v):k==='plate'?plate71(v):v;
@@ -700,7 +719,7 @@ async function autoScan70(c){
  const normalize=v=>v.trim().toUpperCase().replace(/\s+/g,' ');
  const variants=[...new Set([first,second].filter(v=>v&&validate70(k,v)))];
  if(!variants.length)continue;
- if(!(k==='tsn'&&first.length===3)&&found[k]?.anchored&&first&&second&&normalize(first)===normalize(second)&&validate70(k,first)&&!(k==='vin'&&/[oO]/.test(found[k].text)))out[k]={value:first};
+ if(!(k==='tsn'&&first.length===3)&&found[k]&&first&&second&&normalize(first)===normalize(second)&&validate70(k,first)&&!(k==='vin'&&/[oO]/.test(found[k].text+' '+(checks[batchKeys.indexOf(k)]?.text||'').replace(/^Dokument\s+oben/i,''))))out[k]={value:first};
  else pending64.set(k,variants)
  }
  return out
@@ -741,4 +760,4 @@ function archiveFrame15(frame){
 window.addEventListener('message',e=>{const d=e.data;if(e.source!==parentWindow||e.origin!==origin||d?.nonce!==nonce||d.type!=='scanner15-photo-ack')return;if(d.error)alert('Fahrzeugschein: '+d.error);});
 
 </script></body></html>
-<!-- KONIEC SCANNER 7.4 -->
+<!-- KONIEC SCANNER 7.5 -->

@@ -1,0 +1,21 @@
+name: Scanner CLOUD TEST
+on:
+  push:
+    branches:
+      - scanner-cloud-test
+    paths:
+      - scanner70.html
+      - tests/**
+      - .github/workflows/scanner-cloud-test.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scanner-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated test branch
+        uses: actions/checkout@v4
+      - name: Check embedded JavaScript and synthetic parser cases
+        run: node --test tests/scanner-parser.test.js
